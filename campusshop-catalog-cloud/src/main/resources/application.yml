@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: catalog-cloud
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  catalog:
+    mode: aws
+    endpoint: ${AWS_ENDPOINT:http://localhost:4566}
+    region: ${AWS_REGION:eu-central-1}
+    access-key: ${AWS_ACCESS_KEY_ID:test}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:test}
+    bucket: ${CATALOG_RAW_BUCKET:campusshop-catalog-raw}
+    table: ${CATALOG_TABLE:catalog-items}
+    enforce-sku-uniqueness: ${ENFORCE_SKU_UNIQUENESS:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    de.campusshop.catalog: INFO

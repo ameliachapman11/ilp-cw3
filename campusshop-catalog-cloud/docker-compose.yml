@@ -1,0 +1,36 @@
+# Scenario B — the catalog service backed by S3 + DynamoDB via LocalStack.
+#
+#   docker compose up --build      # http://localhost:8080
+#
+# The app creates the S3 bucket and DynamoDB table on startup (StorageBootstrap),
+# so no init scripts are needed.
+services:
+  localstack:
+    image: localstack/localstack:3
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,dynamodb
+      - DEFAULT_REGION=eu-central-1
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: campusshop-catalog:cw3b-cloud
+    ports:
+      - "8080:8080"
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      - SERVER_PORT=8080
+      - AWS_ENDPOINT=http://localstack:4566
+      - AWS_REGION=eu-central-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - CATALOG_RAW_BUCKET=campusshop-catalog-raw
+      - CATALOG_TABLE=catalog-items

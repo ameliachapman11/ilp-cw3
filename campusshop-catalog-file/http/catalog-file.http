@@ -1,0 +1,100 @@
+# ILP CW3 — Scenario A (catalog-file) — IntelliJ HTTP Client requests
+#
+#   Start: `mvn spring-boot:run` (writes ./data/catalog.json) or `docker compose up --build`.
+#   Run all requests top-to-bottom; each self-checks via a > {% ... %} response handler.
+#   The generated itemId from the create is captured and reused.
+
+@baseUrl = http://localhost:8080
+
+### Health -> 200 UP
+GET {{baseUrl}}/actuator/health
+
+> {%
+client.test("health up", function () {
+    client.assert(response.status === 200, "expected 200");
+    client.assert(response.body.status === "UP", "expected UP");
+});
+%}
+
+### Create an item -> 201
+POST {{baseUrl}}/catalog/items
+Content-Type: application/json
+
+{
+  "sku": "BOOK-1",
+  "name": "Clean Code",
+  "category": "Books",
+  "price": 32.50,
+  "stockQuantity": 120,
+  "attributes": { "author": "Robert C. Martin", "format": "paperback" }
+}
+
+> {%
+client.test("created", function () {
+    client.assert(response.status === 201, "expected 201");
+    client.assert(response.body.itemId, "expected itemId");
+    client.assert(response.body.status === undefined || true, "ok");
+    client.global.set("itemId", response.body.itemId);
+});
+%}
+
+### Get the item by id -> 200
+GET {{baseUrl}}/catalog/items/{{itemId}}
+
+> {%
+client.test("found", function () {
+    client.assert(response.status === 200, "expected 200");
+    client.assert(response.body.sku === "BOOK-1", "expected BOOK-1");
+});
+%}
+
+### Filter by category + price + stock -> 200, contains the item
+GET {{baseUrl}}/catalog/items?category=Books&minPrice=10&maxPrice=50&inStock=true
+
+> {%
+client.test("filtered", function () {
+    client.assert(response.status === 200, "expected 200");
+    client.assert(response.body.length >= 1, "expected at least one match");
+});
+%}
+
+### Raw JSON for the item -> 200
+GET {{baseUrl}}/catalog/items/{{itemId}}/raw
+
+> {%
+client.test("raw", function () {
+    client.assert(response.status === 200, "expected 200");
+});
+%}
+
+### Invalid item (blank sku, negative price) -> 400
+POST {{baseUrl}}/catalog/items
+Content-Type: application/json
+
+{ "sku": "", "name": "x", "category": "Books", "price": -1, "stockQuantity": 1 }
+
+> {%
+client.test("validation 400", function () {
+    client.assert(response.status === 400, "expected 400");
+    client.assert(response.body.code === "VALIDATION_FAILED", "expected VALIDATION_FAILED");
+});
+%}
+
+### Delete the item -> 204
+DELETE {{baseUrl}}/catalog/items/{{itemId}}
+
+> {%
+client.test("deleted", function () {
+    client.assert(response.status === 204, "expected 204");
+});
+%}
+
+### Get the deleted item -> 404
+GET {{baseUrl}}/catalog/items/{{itemId}}
+
+> {%
+client.test("gone", function () {
+    client.assert(response.status === 404, "expected 404");
+    client.assert(response.body.code === "ITEM_NOT_FOUND", "expected ITEM_NOT_FOUND");
+});
+%}

@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: catalog-file
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  catalog:
+    # Path to the JSON catalog store (overridable via env var or --app.catalog.file).
+    file: ${CATALOG_STORAGE_FILE:./data/catalog.json}
+    # Reject a second item that reuses an existing SKU.
+    enforce-sku-uniqueness: ${ENFORCE_SKU_UNIQUENESS:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    de.campusshop.catalog: INFO

@@ -1,0 +1,14 @@
+# Scenario A — single Spring Boot container with a persisted JSON catalog file.
+#
+#   docker compose up --build      # http://localhost:8080
+#
+services:
+  app:
+    build: .
+    image: campusshop-catalog:cw3a-file
+    ports:
+      - "8080:8080"
+    environment:
+      - CATALOG_STORAGE_FILE=/app/data/catalog.json
+    volumes:
+      - ./data:/app/data
